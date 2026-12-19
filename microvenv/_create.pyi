@@ -1,5 +1,5 @@
+from collections.abc import Iterable
 from os import PathLike
-from typing import Iterable
 
 DEFAULT_ENV_DIR: str
 
