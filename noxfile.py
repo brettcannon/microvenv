@@ -8,7 +8,7 @@ nox.needs_version = ">=2025.2.9"
 PYPROJECT = nox.project.load_toml("pyproject.toml")
 
 
-@nox.session(python=["3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14"])
+@nox.session(python=["3.10", "3.11", "3.12", "3.13", "3.14"])
 def test(session):
     session.install(".", *nox.project.dependency_groups(PYPROJECT, "test"))
     session.run("pytest")
