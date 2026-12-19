@@ -2,6 +2,8 @@ import os
 import pathlib
 import subprocess
 import sys
+import sysconfig
+import venv
 
 import pytest
 
@@ -14,10 +16,7 @@ if sys.platform == "win32":
 
 @pytest.fixture
 def base_executable():
-    try:
-        return pathlib.Path(sys._base_executable)
-    except AttributeError:
-        return pathlib.Path(sys.executable)
+    return pathlib.Path(sys._base_executable)
 
 
 @pytest.fixture(scope="session")
@@ -27,9 +26,18 @@ def micro_venv(tmp_path_factory):
     return venv_path
 
 
+def _directories(env_path):
+    """Return the relative paths of all directories (and directory symlinks)."""
+    return {
+        (pathlib.Path(dirpath) / dirname).relative_to(env_path)
+        for dirpath, dirnames, _ in os.walk(env_path)
+        for dirname in dirnames
+    }
+
+
 def test_code_size(executable, monkeypatch, tmp_path):
     """Make sure the source code can fit into `argv` for use with `-c`."""
-    with open(microvenv._create.__file__, "r", encoding="utf-8") as file:
+    with open(microvenv._create.__file__, encoding="utf-8") as file:
         source = file.read()
     monkeypatch.chdir(tmp_path)
     env_path = pathlib.Path(microvenv.DEFAULT_ENV_DIR)
@@ -65,6 +73,22 @@ def test_structure(full_venv, micro_venv):
             elif full_file.is_symlink():
                 assert micro_file.is_symlink()
                 assert micro_file.resolve() == full_file.resolve()
+
+
+def test_directories(full_venv, micro_venv):
+    """No directories are missing or extra compared to `venv`."""
+    assert _directories(micro_venv) == _directories(full_venv)
+
+
+def test_platlibdir(monkeypatch, tmp_path):
+    """Match `venv` when `sys.platlibdir` is not "lib" (e.g. Fedora)."""
+    monkeypatch.setitem(sysconfig.get_config_vars(), "platlibdir", "lib64")
+    full_path = tmp_path / "full"
+    micro_path = tmp_path / "micro"
+    venv.create(full_path, symlinks=True, with_pip=False)
+    microvenv.create(micro_path)
+
+    assert _directories(micro_path) == _directories(full_path)
 
 
 def test_lib64(full_venv, micro_venv):

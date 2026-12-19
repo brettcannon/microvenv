@@ -32,7 +32,7 @@ def parse_config(env_dir):
     """
     config = {}
     venv_path = pathlib.Path(env_dir)
-    with open(venv_path / "pyvenv.cfg", "r", encoding="utf-8") as file:
+    with open(venv_path / "pyvenv.cfg", encoding="utf-8") as file:
         # This is how `site` parses `pyvenv.cfg`, so it's about as
         # official as we can get.
         for line in file:

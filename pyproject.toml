@@ -25,6 +25,7 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
 ]
 
 [project.urls]
@@ -47,3 +48,8 @@ dev = [
 
 [tool.mypy]
 ignore_missing_imports = true
+
+
+[tool.ruff.lint]
+# pyupgrade; the target version is inferred from `requires-python`.
+extend-select = ["UP"]
