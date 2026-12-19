@@ -22,16 +22,22 @@ classifiers = [
   "Natural Language :: English"
 ]
 
-[project.optional-dependencies]
-doc = ["sphinx", "sphinx-rtd-theme"]
-test = ["pytest"]
-lint = ["black", "mypy", "ruff"]
-
 [project.urls]
 Documentation = "https://microvenv.readthedocs.io/"
 Changelog = "https://github.com/brettcannon/microvenv/releases"
 Source = "https://github.com/brettcannon/microvenv"
 "Fiscal support" = "https://github.com/sponsors/brettcannon/"
+
+
+[dependency-groups]
+doc = ["sphinx", "sphinx-rtd-theme"]
+test = ["pytest"]
+lint = ["black", "mypy", "ruff"]
+dev = [
+  { include-group = "doc" },
+  { include-group = "test" },
+  { include-group = "lint" },
+]
 
 
 [tool.mypy]
