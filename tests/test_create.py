@@ -52,27 +52,24 @@ def test_code_size(executable, monkeypatch, tmp_path):
     assert " -c " in command
 
 
-def test_structure(full_venv, micro_venv):
-    for dirpath, dirnames, filenames in os.walk(full_venv):
+def test_files(full_venv, micro_venv):
+    """No files are missing compared to `venv`."""
+    for dirpath, _, filenames in os.walk(full_venv):
         root = pathlib.Path(dirpath)
-        relative_root = root.relative_to(full_venv)
-        micro_root = micro_venv / relative_root
-        for dirname in dirnames:
-            micro_dir = micro_root / dirname
-            assert micro_dir.is_dir()
-
+        micro_root = micro_venv / root.relative_to(full_venv)
         for filename in filenames:
             # Don't care about activation scripts.
             if filename.lower().startswith("activate"):
                 continue
             micro_file = micro_root / filename
             full_file = root / filename
-            if full_file.is_file():
-                assert micro_file.is_file()
-            # Make sure that e.g. `python` is properly symlinked.
-            elif full_file.is_symlink():
+            # Make sure that e.g. `python` is properly symlinked. Checked before
+            # `is_file()` as that follows symlinks.
+            if full_file.is_symlink():
                 assert micro_file.is_symlink()
                 assert micro_file.resolve() == full_file.resolve()
+            elif full_file.is_file():
+                assert micro_file.is_file()
 
 
 def test_directories(full_venv, micro_venv):
@@ -92,14 +89,12 @@ def test_platlibdir(monkeypatch, tmp_path):
 
 
 def test_lib64(full_venv, micro_venv):
-    micro_lib64 = micro_venv / "lib64"
+    """`lib64` is a symlink to `lib`; `test_directories` checks it exists."""
     if not (full_venv / "lib64").exists():
-        assert not micro_lib64.exists()
-    else:
-        assert micro_lib64.exists()
-        assert micro_lib64.is_symlink()
-        assert micro_lib64.resolve() == (micro_venv / "lib")
-        assert micro_lib64.readlink() == pathlib.Path("lib")
+        pytest.skip("`venv` does not create `lib64`")
+    micro_lib64 = micro_venv / "lib64"
+    assert micro_lib64.is_symlink()
+    assert micro_lib64.readlink() == pathlib.Path("lib")
 
 
 @pytest.mark.parametrize(
