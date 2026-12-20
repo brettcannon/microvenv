@@ -51,5 +51,5 @@ ignore_missing_imports = true
 
 
 [tool.ruff.lint]
-# pyupgrade; the target version is inferred from `requires-python`.
+# pyupgrade
 extend-select = ["UP"]

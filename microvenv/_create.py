@@ -59,11 +59,9 @@ def create(env_dir=DEFAULT_ENV_DIR, *, scm_ignore_files=frozenset(["git"])):
             / f"python{sys.version_info.major}.{sys.version_info.minor}"
             / "site-packages"
         )
-    # Python 3.14 stopped using sysconfig for the include directory.
     if sys.version_info >= (3, 14):
         include_dir = env_path / "include"
     dirs = [scripts_dir, include_dir, purelib_dir]
-    # Python 3.15 creates platlib instead of symlinking lib64 to lib.
     if sys.version_info >= (3, 15):
         dirs.append(_sysconfig_path("platlib", env_path))
     # purelib and platlib are typically the same directory.
