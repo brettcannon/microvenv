@@ -64,7 +64,6 @@ def create(env_dir=DEFAULT_ENV_DIR, *, scm_ignore_files=frozenset(["git"])):
     dirs = [scripts_dir, include_dir, purelib_dir]
     if sys.version_info >= (3, 15):
         dirs.append(_sysconfig_path("platlib", env_path))
-    # purelib and platlib are typically the same directory.
     for dir in dict.fromkeys(dirs):
         dir.mkdir(parents=True)
 
