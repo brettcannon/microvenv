@@ -13,7 +13,7 @@ import sysconfig
 
 # This should not change during execution, so it's reasonable as a global.
 # The path is purposefully unresolved for pyvenv.cfg purposes.
-_BASE_EXECUTABLE = pathlib.Path(getattr(sys, "_base_executable", sys.executable))
+_BASE_EXECUTABLE = pathlib.Path(sys._base_executable)
 
 _PYVENVCFG_TEMPLATE = f"""\
 home = {_BASE_EXECUTABLE.parent}
@@ -59,10 +59,20 @@ def create(env_dir=DEFAULT_ENV_DIR, *, scm_ignore_files=frozenset(["git"])):
             / f"python{sys.version_info.major}.{sys.version_info.minor}"
             / "site-packages"
         )
-    for dir in (scripts_dir, include_dir, purelib_dir):
-        dir.mkdir(parents=True)
+    if sys.version_info >= (3, 14):
+        include_dir = env_path / "include"
+    dirs = [scripts_dir, include_dir, purelib_dir]
+    if sys.version_info >= (3, 15):
+        dirs.append(_sysconfig_path("platlib", env_path))
+    for directory in dirs:
+        directory.mkdir(parents=True, exist_ok=True)
 
-    if sys.maxsize > 2**32 and os.name == "posix" and sys.platform != "darwin":
+    if (
+        sys.version_info < (3, 15)
+        and sys.maxsize > 2**32
+        and os.name == "posix"
+        and sys.platform != "darwin"
+    ):
         lib_path = env_path / "lib"
         lib64_path = env_path / "lib64"
         # There is no guarantee the sysconfig scheme will produce a `lib`

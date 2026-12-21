@@ -2,6 +2,8 @@ import os
 import pathlib
 import subprocess
 import sys
+import sysconfig
+import venv
 
 import pytest
 
@@ -14,10 +16,7 @@ if sys.platform == "win32":
 
 @pytest.fixture
 def base_executable():
-    try:
-        return pathlib.Path(sys._base_executable)
-    except AttributeError:
-        return pathlib.Path(sys.executable)
+    return pathlib.Path(sys._base_executable)
 
 
 @pytest.fixture(scope="session")
@@ -27,9 +26,18 @@ def micro_venv(tmp_path_factory):
     return venv_path
 
 
+def _directories(env_path):
+    """Return the relative paths of all directories (and directory symlinks)."""
+    return {
+        (pathlib.Path(dirpath) / dirname).relative_to(env_path)
+        for dirpath, dirnames, _ in os.walk(env_path)
+        for dirname in dirnames
+    }
+
+
 def test_code_size(executable, monkeypatch, tmp_path):
     """Make sure the source code can fit into `argv` for use with `-c`."""
-    with open(microvenv._create.__file__, "r", encoding="utf-8") as file:
+    with open(microvenv._create.__file__, encoding="utf-8") as file:
         source = file.read()
     monkeypatch.chdir(tmp_path)
     env_path = pathlib.Path(microvenv.DEFAULT_ENV_DIR)
@@ -44,38 +52,49 @@ def test_code_size(executable, monkeypatch, tmp_path):
     assert " -c " in command
 
 
-def test_structure(full_venv, micro_venv):
-    for dirpath, dirnames, filenames in os.walk(full_venv):
+def test_files(full_venv, micro_venv):
+    """No files are missing compared to `venv`."""
+    for dirpath, _, filenames in os.walk(full_venv):
         root = pathlib.Path(dirpath)
-        relative_root = root.relative_to(full_venv)
-        micro_root = micro_venv / relative_root
-        for dirname in dirnames:
-            micro_dir = micro_root / dirname
-            assert micro_dir.is_dir()
-
+        micro_root = micro_venv / root.relative_to(full_venv)
         for filename in filenames:
             # Don't care about activation scripts.
             if filename.lower().startswith("activate"):
                 continue
             micro_file = micro_root / filename
             full_file = root / filename
-            if full_file.is_file():
-                assert micro_file.is_file()
-            # Make sure that e.g. `python` is properly symlinked.
-            elif full_file.is_symlink():
+            # Make sure that e.g. `python` is properly symlinked. Checked before
+            # `is_file()` as that follows symlinks.
+            if full_file.is_symlink():
                 assert micro_file.is_symlink()
                 assert micro_file.resolve() == full_file.resolve()
+            elif full_file.is_file():
+                assert micro_file.is_file()
+
+
+def test_directories(full_venv, micro_venv):
+    """No directories are missing or extra compared to `venv`."""
+    assert _directories(micro_venv) == _directories(full_venv)
+
+
+def test_platlibdir(monkeypatch, tmp_path):
+    """Match `venv` when `sys.platlibdir` is not "lib" (e.g. Fedora)."""
+    monkeypatch.setitem(sysconfig.get_config_vars(), "platlibdir", "lib64")
+    full_path = tmp_path / "full"
+    micro_path = tmp_path / "micro"
+    venv.create(full_path, symlinks=True, with_pip=False)
+    microvenv.create(micro_path)
+
+    assert _directories(micro_path) == _directories(full_path)
 
 
 def test_lib64(full_venv, micro_venv):
-    micro_lib64 = micro_venv / "lib64"
+    """`lib64` is a symlink to `lib`; `test_directories` checks it exists."""
     if not (full_venv / "lib64").exists():
-        assert not micro_lib64.exists()
-    else:
-        assert micro_lib64.exists()
-        assert micro_lib64.is_symlink()
-        assert micro_lib64.resolve() == (micro_venv / "lib")
-        assert micro_lib64.readlink() == pathlib.Path("lib")
+        pytest.skip("`venv` does not create `lib64`")
+    micro_lib64 = micro_venv / "lib64"
+    assert micro_lib64.is_symlink()
+    assert micro_lib64.readlink() == pathlib.Path("lib")
 
 
 @pytest.mark.parametrize(
