@@ -1,5 +1,8 @@
 # microvenv
 
+> [!WARNING]
+> This project has been retired due to lack of usefulness and simplicity in reimplementation.
+
 Create a minimal virtual environment (and utility code around environments).
 
 The key purpose of this module is for when the [`venv` module](https://docs.python.org/3/library/venv.html#module-venv) has been removed from the standard library by your Python distribution. Because `venv` is not available on PyPI and is developed in the stdlib, it is not possible to install it using `pip` or simply copy the code and expect it to work with older versions of Python. This module then attempts to be that portable alternative for creating virtual environments.
